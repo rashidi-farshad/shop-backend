@@ -6,22 +6,22 @@ import pinoHttp from "pino-http";
 
 import { appConfig } from "./config/appConfig.js";
 import { logger } from "./shared/logger.js";
+import apiRoutes from "./routes/index.js";
+
 import { notFoundHandler } from "./errors/notFoundHandler.js";
 import { errorHandler } from "./errors/errorHandler.js";
 
 const app = express();
 
-// http logger
+// ثبت درخواست‌های HTTP
 app.use(
   pinoHttp({
     logger,
-
     serializers: {
       req: (req) => ({
         method: req.method,
         url: req.url,
       }),
-
       res: (res) => ({
         statusCode: res.statusCode,
       }),
@@ -29,10 +29,9 @@ app.use(
   }),
 );
 
-// http security
+// تنظیمات امنیتی
 app.use(helmet());
 
-// cors config
 app.use(
   cors({
     origin: appConfig.corsOrigin,
@@ -40,24 +39,23 @@ app.use(
   }),
 );
 
-// body parser
+// پردازش درخواست‌ها
 app.use(express.json({ limit: "10kb" }));
-
-// cookie parser
 app.use(cookieParser());
 
 // Health Check
 app.get("/api/v1/health", (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
     message: "API is running",
   });
 });
 
-// not found error handler
-app.use(notFoundHandler);
+// اتصال Routeهای API
+app.use("/api/v1", apiRoutes);
 
-// global error handler
+// مدیریت خطاها
+app.use(notFoundHandler);
 app.use(errorHandler);
 
 export default app;
