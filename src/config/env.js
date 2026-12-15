@@ -10,7 +10,7 @@ const envSchema = z.object({
 
   DB_URI: z.string().min(1, "DB_URI is required"),
 
-  CORS_ORIGIN: z.string().default("http://localhost:3000"),
+  CORS_ORIGIN: z.url().default("http://localhost:3000"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
