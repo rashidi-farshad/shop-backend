@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "migrate:create": "node-pg-migrate create",
+    "migrate:up": "node-pg-migrate up --envPath .env -d DB_URI",
+    "migrate:down": "node-pg-migrate down --envPath .env -d DB_URI"
   },
   "keywords": [],
   "type": "module",
@@ -22,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "node-pg-migrate": "^9.0.1",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
   }
