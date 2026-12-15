@@ -11,6 +11,8 @@ import apiRoutes from "./routes/index.js";
 import { notFoundHandler } from "./errors/notFoundHandler.js";
 import { errorHandler } from "./errors/errorHandler.js";
 
+import { swaggerUi, swaggerDocument } from "./config/swagger.js";
+
 const app = express();
 
 // ثبت درخواست‌های HTTP
@@ -50,6 +52,9 @@ app.get("/api/v1/health", (req, res) => {
     message: "API is running",
   });
 });
+
+// swagger api document
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // اتصال Routeهای API
 app.use("/api/v1", apiRoutes);

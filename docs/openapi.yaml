@@ -1,0 +1,356 @@
+openapi: 3.1.0
+
+info:
+  title: Shop Backend API
+  version: 1.0.0
+  description: |
+    REST API documentation for the Shop Backend project.
+    Base path: /api/v1
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+
+tags:
+  - name: Authentication
+    description: Registration, login, token management and password operations
+
+paths:
+  /auth/register/request-otp:
+    post:
+      tags: [Authentication]
+      summary: Request registration OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhoneRequest"
+            example:
+              phone: "09123456789"
+      responses:
+        "200":
+          description: Verification code request processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "409":
+          description: Account already exists
+        "429":
+          description: Too many requests
+
+  /auth/register/verify-otp:
+    post:
+      tags: [Authentication]
+      summary: Verify registration OTP and create account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, otp, password]
+              properties:
+                phone:
+                  type: string
+                  example: "09123456789"
+                otp:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+                  example: "123456"
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  example: "StrongPass123"
+                firstName:
+                  type: string
+                  example: "Ali"
+                lastName:
+                  type: string
+                  example: "Ahmadi"
+      responses:
+        "201":
+          description: Account created successfully
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: HttpOnly refreshToken cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid or expired OTP
+        "409":
+          description: Account already exists
+
+  /auth/login/password:
+    post:
+      tags: [Authentication]
+      summary: Login with phone and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password]
+              properties:
+                phone:
+                  type: string
+                  example: "09123456789"
+                password:
+                  type: string
+                  example: "StrongPass123"
+      responses:
+        "200":
+          description: Login successful
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: HttpOnly refreshToken cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid phone number or password
+
+  /auth/login/request-otp:
+    post:
+      tags: [Authentication]
+      summary: Request login OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhoneRequest"
+      responses:
+        "200":
+          description: Generic response whether or not the account exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "429":
+          description: Too many requests
+
+  /auth/login/verify-otp:
+    post:
+      tags: [Authentication]
+      summary: Login with OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, otp]
+              properties:
+                phone:
+                  type: string
+                  example: "09123456789"
+                otp:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+                  example: "123456"
+      responses:
+        "200":
+          description: Login successful
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: HttpOnly refreshToken cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid or expired OTP
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh access token
+      description: Reads the refreshToken from the HttpOnly cookie and rotates it.
+      security:
+        - RefreshCookie: []
+      responses:
+        "200":
+          description: Tokens refreshed
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+              description: New HttpOnly refreshToken cookie
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Missing, invalid or expired refresh token
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Logout current session
+      security:
+        - RefreshCookie: []
+      responses:
+        "200":
+          description: Logout successful and refresh cookie cleared
+
+  /auth/password/request-reset-otp:
+    post:
+      tags: [Authentication]
+      summary: Request password reset OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhoneRequest"
+      responses:
+        "200":
+          description: Generic response
+        "429":
+          description: Too many requests
+
+  /auth/password/reset:
+    post:
+      tags: [Authentication]
+      summary: Reset password using OTP
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, otp, newPassword]
+              properties:
+                phone:
+                  type: string
+                  example: "09123456789"
+                otp:
+                  type: string
+                  example: "123456"
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  example: "NewStrongPass123"
+      responses:
+        "200":
+          description: Password reset successfully
+        "400":
+          description: Invalid or expired OTP
+
+  /auth/password/change:
+    patch:
+      tags: [Authentication]
+      summary: Change password while authenticated
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword:
+                  type: string
+                  example: "StrongPass123"
+                newPassword:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+                  example: "NewStrongPass123"
+      responses:
+        "200":
+          description: Password changed successfully
+        "400":
+          description: Current password is incorrect
+        "401":
+          description: Authentication required
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+    RefreshCookie:
+      type: apiKey
+      in: cookie
+      name: refreshToken
+
+  schemas:
+    PhoneRequest:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          pattern: "^09[0-9]{9}$"
+          example: "09123456789"
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        phone:
+          type: string
+          example: "09123456789"
+        firstName:
+          type: string
+          nullable: true
+          example: "Ali"
+        lastName:
+          type: string
+          nullable: true
+          example: "Ahmadi"
+        role:
+          type: string
+          example: "customer"
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        status:
+          type: integer
+          example: 200
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+              description: Short-lived access JWT
+            user:
+              $ref: "#/components/schemas/User"
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        status:
+          type: integer
+          example: 200
+        data:
+          type: object
+          additionalProperties: true
