@@ -1,6 +1,5 @@
-export const notFoundHandler = (req, res, next) => {
-  const error = new Error(`Route not found: ${req.originalUrl}`);
-  error.statusCode = 404;
+import { AppError } from "./AppError.js";
 
-  next(error);
+export const notFoundHandler = (req, res, next) => {
+  next(new AppError(`Route not found: ${req.originalUrl}`, 404));
 };

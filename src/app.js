@@ -12,7 +12,22 @@ import { errorHandler } from "./errors/errorHandler.js";
 const app = express();
 
 // http logger
-app.use(pinoHttp({ logger }));
+app.use(
+  pinoHttp({
+    logger,
+
+    serializers: {
+      req: (req) => ({
+        method: req.method,
+        url: req.url,
+      }),
+
+      res: (res) => ({
+        statusCode: res.statusCode,
+      }),
+    },
+  }),
+);
 
 // http security
 app.use(helmet());
