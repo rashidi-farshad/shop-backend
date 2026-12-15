@@ -2,12 +2,17 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import pinoHttp from "pino-http";
 
 import { appConfig } from "./config/appConfig.js";
+import { logger } from "./shared/logger.js";
 import { notFoundHandler } from "./errors/notFoundHandler.js";
 import { errorHandler } from "./errors/errorHandler.js";
 
 const app = express();
+
+// http logger
+app.use(pinoHttp({ logger }));
 
 // http security
 app.use(helmet());
@@ -20,13 +25,13 @@ app.use(
   }),
 );
 
-// body parsing
+// body parser
 app.use(express.json({ limit: "10kb" }));
 
 // cookie parser
 app.use(cookieParser());
 
-// routes
+// Health Check
 app.get("/api/v1/health", (req, res) => {
   res.status(200).json({
     success: true,
@@ -34,7 +39,7 @@ app.get("/api/v1/health", (req, res) => {
   });
 });
 
-// not found error
+// not found error handler
 app.use(notFoundHandler);
 
 // global error handler
