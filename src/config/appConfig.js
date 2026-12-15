@@ -7,4 +7,6 @@ export const appConfig = {
   database: {
     uri: env.DB_URI,
   },
+
+  corsOrigin: env.CORS_ORIGIN,
 };
