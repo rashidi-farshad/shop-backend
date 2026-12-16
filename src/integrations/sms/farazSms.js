@@ -1,4 +1,4 @@
-import { env } from "../../config/env.js";
+import { appConfig } from "../../config/appConfig.js";
 
 const API_URL = "https://api.iranpayamak.com/ws/v1/sms/pattern";
 
@@ -8,15 +8,15 @@ export const sendOtpSms = async (phone, otp) => {
     headers: {
       Accept: "application/json",
       "Content-Type": "application/json",
-      "Api-Key": config.farazSms.apiKey,
+      "Api-Key": appConfig.farazSms.apiKey,
     },
     body: JSON.stringify({
-      code: config.farazSms.patternCode,
+      code: appConfig.farazSms.patternCode,
       attributes: {
         code: otp,
       },
       recipient: phone,
-      line_number: config.farazSms.lineNumber,
+      line_number: appConfig.farazSms.lineNumber,
       number_format: "english",
     }),
     signal: AbortSignal.timeout(10000),

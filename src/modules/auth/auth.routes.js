@@ -27,7 +27,6 @@ router.post(
 // Password login
 router.post(
   "/login/password",
-  otpRateLimit,
   validate(validation.passwordLoginSchema),
   authController.loginWithPassword,
 );

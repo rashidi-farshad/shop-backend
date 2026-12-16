@@ -150,7 +150,7 @@ export const findRefreshToken = async (tokenHash, db) => {
   return rows[0] ?? null;
 };
 
-export const revokeRefreshToken = async (tokenHash, db) => {
+export const revokeRefreshToken = async (tokenHash, db = pool) => {
   await db.query(
     `UPDATE refresh_tokens
      SET revoked_at = NOW()

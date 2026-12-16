@@ -6,7 +6,7 @@ const COOKIE_NAME = "refreshToken";
 
 const cookieOptions = {
   httpOnly: true,
-  secure: appConfig.nodeEnv === "production",
+  secure: appConfig.env === "production",
   sameSite: "lax",
   path: "/api/v1/auth",
   maxAge: 7 * 24 * 60 * 60 * 1000,

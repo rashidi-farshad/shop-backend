@@ -1,0 +1,114 @@
+openapi: 3.0.3
+info:
+  title: Shop API - Users and Addresses
+  version: 1.0.0
+  description: Profile and address endpoints. Merge these paths into docs/openapi.yaml.
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Get current user's profile
+      responses:
+        '200': { description: Profile returned }
+        '401': { description: Authentication required }
+    patch:
+      tags: [Users]
+      summary: Update current user's first and last name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [firstName, lastName]
+              properties:
+                firstName: { type: string, minLength: 2, maxLength: 100 }
+                lastName: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '200': { description: Profile updated }
+        '400': { description: Validation error }
+        '401': { description: Authentication required }
+  /addresses:
+    get:
+      tags: [Addresses]
+      summary: List current user's addresses
+      responses:
+        '200': { description: Address list returned }
+    post:
+      tags: [Addresses]
+      summary: Create an address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '201': { description: Address created }
+        '400': { description: Validation error }
+  /addresses/{addressId}:
+    parameters:
+      - in: path
+        name: addressId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    get:
+      tags: [Addresses]
+      summary: Get one address owned by current user
+      responses:
+        '200': { description: Address returned }
+        '404': { description: Address not found }
+    patch:
+      tags: [Addresses]
+      summary: Update an address owned by current user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '200': { description: Address updated }
+        '404': { description: Address not found }
+    delete:
+      tags: [Addresses]
+      summary: Delete an address owned by current user
+      responses:
+        '200': { description: Address deleted }
+        '404': { description: Address not found }
+  /addresses/{addressId}/default:
+    parameters:
+      - in: path
+        name: addressId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    patch:
+      tags: [Addresses]
+      summary: Set an address as default
+      responses:
+        '200': { description: Default address updated }
+        '404': { description: Address not found }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AddressInput:
+      type: object
+      required: [recipientName, recipientPhone, province, city, postalCode, fullAddress]
+      properties:
+        recipientName: { type: string, minLength: 2, maxLength: 150 }
+        recipientPhone: { type: string, pattern: '^09[0-9]{9}$' }
+        province: { type: string, maxLength: 100 }
+        city: { type: string, maxLength: 100 }
+        postalCode: { type: string, pattern: '^[0-9]{10}$' }
+        fullAddress: { type: string, minLength: 10, maxLength: 2000 }
+        plaque: { type: string, maxLength: 20 }
+        unit: { type: string, maxLength: 20 }
+        isDefault: { type: boolean }

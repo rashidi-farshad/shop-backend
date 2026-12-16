@@ -5,7 +5,10 @@ const phoneSchema = z
   .trim()
   .regex(/^09\d{9}$/, "Invalid Iranian mobile number.");
 
-const otpSchema = z.string().regex(/^\d{6}$/, "OTP must contain 6 digits.");
+const otpSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "OTP must contain 6 digits.");
 
 const passwordSchema = z.string().min(8).max(128);
 
