@@ -507,6 +507,230 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /products/categories:
+    get:
+      tags: [Products]
+      summary: دریافت دسته‌بندی‌های فعال محصولات
+      responses:
+        "200":
+          description: دسته‌بندی‌های فعال با موفقیت دریافت شدند
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /products:
+    get:
+      tags: [Products]
+      summary: جستجو، فیلتر، مرتب‌سازی و صفحه‌بندی محصولات فعال
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 200 }
+        - in: query
+          name: categoryId
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: minPrice
+          description: حداقل قیمت پس از تخفیف، بر حسب تومان
+          schema: { type: integer, minimum: 0 }
+        - in: query
+          name: maxPrice
+          description: حداکثر قیمت پس از تخفیف، بر حسب تومان
+          schema: { type: integer, minimum: 0 }
+        - in: query
+          name: sizeId
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: colorId
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [newest, price_asc, price_desc, name_asc]
+            default: newest
+      responses:
+        "200":
+          description: فهرست صفحه‌بندی‌شده محصولات با موفقیت دریافت شد
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /products/{slug}:
+    get:
+      tags: [Products]
+      summary: دریافت محصول فعال به‌همراه تصاویر، تنوع‌ها و موجودی آن‌ها
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 220 }
+      responses:
+        "200":
+          description: اطلاعات محصول با موفقیت دریافت شد
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /admin/categories:
+    get:
+      tags: [Admin Catalog]
+      summary: دریافت همه دسته‌بندی‌ها، شامل دسته‌بندی‌های غیرفعال
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: فهرست دسته‌بندی‌ها دریافت شد }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+    post:
+      tags: [Admin Catalog]
+      summary: ایجاد دسته‌بندی
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryCreate" }
+      responses:
+        "201": { description: دسته‌بندی ایجاد شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+        "409": { description: نشانی یکتای این دسته‌بندی قبلاً استفاده شده است }
+
+  /admin/categories/{categoryId}:
+    patch:
+      tags: [Admin Catalog]
+      summary: ویرایش یا غیرفعال‌کردن دسته‌بندی
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: categoryId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryPatch" }
+      responses:
+        "200": { description: دسته‌بندی ویرایش شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: نشانی یکتای این دسته‌بندی قبلاً استفاده شده است }
+
+  /admin/products:
+    post:
+      tags: [Admin Catalog]
+      summary: ایجاد محصول به‌همراه تصاویر اختیاری
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductCreate" }
+      responses:
+        "201": { description: محصول ایجاد شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: نشانی یکتای این محصول قبلاً استفاده شده است }
+
+  /admin/products/{productId}:
+    patch:
+      tags: [Admin Catalog]
+      summary: ویرایش محصول؛ تصاویر ارسالی جایگزین فهرست فعلی تصاویر می‌شوند
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductPatch" }
+      responses:
+        "200": { description: محصول ویرایش شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: نشانی یکتای این محصول قبلاً استفاده شده است }
+
+  /admin/products/{productId}/variants:
+    post:
+      tags: [Admin Catalog]
+      summary: افزودن تنوع محصول بر اساس رنگ و سایز با موجودی مستقل
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VariantInput" }
+      responses:
+        "201": { description: تنوع محصول ایجاد شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: شناسه کالا یا ترکیب رنگ و سایز تکراری است }
+
+  /admin/products/{productId}/variants/{variantId}:
+    patch:
+      tags: [Admin Catalog]
+      summary: ویرایش شناسه، موجودی یا وضعیت فعال‌بودن تنوع محصول
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - in: path
+          name: variantId
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                sku: { type: string, minLength: 1, maxLength: 100 }
+                stock: { type: integer, minimum: 0 }
+                isActive: { type: boolean }
+      responses:
+        "200": { description: تنوع محصول ویرایش شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { description: دسترسی مدیر لازم است }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: شناسه کالای دیگری با این مقدار وجود دارد }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -720,3 +944,72 @@ components:
         unit:
           type: string
           maxLength: 20
+
+    CategoryInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        slug: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 120 }
+        description: { type: string, nullable: true, maxLength: 5000 }
+        parentId: { type: integer, nullable: true, minimum: 1 }
+        isActive: { type: boolean }
+
+    CategoryCreate:
+      allOf:
+        - $ref: "#/components/schemas/CategoryInput"
+        - type: object
+          required: [name, slug]
+
+    CategoryPatch:
+      allOf:
+        - $ref: "#/components/schemas/CategoryInput"
+        - type: object
+          minProperties: 1
+
+    ProductInput:
+      type: object
+      additionalProperties: false
+      properties:
+        categoryId: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 2, maxLength: 200 }
+        slug: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 220 }
+        description: { type: string, nullable: true, maxLength: 10000 }
+        price: { type: integer, minimum: 0 }
+        discountPercent: { type: integer, minimum: 0, maximum: 100 }
+        isActive: { type: boolean }
+        images:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [imageUrl]
+            properties:
+              imageUrl: { type: string, format: uri, maxLength: 500 }
+              sortOrder: { type: integer, minimum: 0, maximum: 32767 }
+              isMain: { type: boolean }
+
+    ProductCreate:
+      allOf:
+        - $ref: "#/components/schemas/ProductInput"
+        - type: object
+          required: [categoryId, name, slug, price]
+
+    ProductPatch:
+      allOf:
+        - $ref: "#/components/schemas/ProductInput"
+        - type: object
+          minProperties: 1
+
+    VariantInput:
+      type: object
+      additionalProperties: false
+      required: [colorName, sizeName, sku]
+      properties:
+        colorName: { type: string, minLength: 1, maxLength: 50 }
+        colorCode: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
+        sizeName: { type: string, minLength: 1, maxLength: 30 }
+        sku: { type: string, minLength: 1, maxLength: 100 }
+        stock: { type: integer, minimum: 0, default: 0 }
+        isActive: { type: boolean, default: true }

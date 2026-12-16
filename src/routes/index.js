@@ -2,6 +2,7 @@ import { Router } from "express";
 import authRoutes from "../modules/auth/auth.routes.js";
 import usersRoutes from "../modules/users/users.routes.js";
 import addressesRoutes from "../modules/addresses/addresses.routes.js";
+import { adminProductRoutes, publicProductsRoutes } from "../modules/products/products.routes.js";
 
 const router = Router();
 
@@ -9,5 +10,7 @@ const router = Router();
 router.use("/auth", authRoutes);
 router.use("/users", usersRoutes);
 router.use("/addresses", addressesRoutes);
+router.use("/products", publicProductsRoutes);
+router.use("/admin", adminProductRoutes);
 
 export default router;
