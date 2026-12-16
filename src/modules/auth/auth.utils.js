@@ -6,14 +6,14 @@ import {
 } from "node:crypto";
 
 import jwt from "jsonwebtoken";
-import { env } from "../../config/env.js";
+import { appConfig } from "../../config/appConfig.js";
 
 export const generateOtp = () => {
   return String(randomInt(100000, 1000000));
 };
 
 export const hashOtp = (phone, purpose, otp) => {
-  return createHmac("sha256", env.otp.pepper)
+  return createHmac("sha256", appConfig.otp.pepper)
     .update(`${phone}:${purpose}:${otp}`)
     .digest("hex");
 };
@@ -39,9 +39,9 @@ export const generateAccessToken = (user) => {
       role: user.role,
       type: "access",
     },
-    env.jwt.accessKey,
+    appConfig.jwt.accessKey,
     {
-      expiresIn: env.jwt.accessExpiresIn,
+      expiresIn: appConfig.jwt.accessExpiresIn,
     },
   );
 };
@@ -52,17 +52,17 @@ export const generateRefreshToken = (user) => {
       sub: String(user.id),
       type: "refresh",
     },
-    env.jwt.refreshKey,
+    appConfig.jwt.refreshKey,
     {
-      expiresIn: env.jwt.refreshExpiresIn,
+      expiresIn: appConfig.jwt.refreshExpiresIn,
     },
   );
 };
 
 export const verifyAccessToken = (token) => {
-  return jwt.verify(token, env.jwt.accessKey);
+  return jwt.verify(token, appConfig.jwt.accessKey);
 };
 
 export const verifyRefreshToken = (token) => {
-  return jwt.verify(token, env.jwt.refreshKey);
+  return jwt.verify(token, appConfig.jwt.refreshKey);
 };
