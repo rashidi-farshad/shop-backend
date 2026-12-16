@@ -14,6 +14,10 @@ tags:
   - name: Auth
   - name: Users
   - name: Addresses
+  - name: Products
+  - name: Admin Catalog
+  - name: Cart
+  - name: Wishlist
 
 paths:
   /health:
@@ -731,6 +735,119 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: شناسه کالای دیگری با این مقدار وجود دارد }
 
+  /cart:
+    get:
+      tags: [Cart]
+      summary: دریافت سبد خرید کاربر جاری
+      description: اقلام غیرفعال یا با موجودی ناکافی نمایش داده می‌شوند، اما در جمع مبلغ قابل پرداخت محاسبه نمی‌شوند. سبد خرید موجودی کالا را رزرو نمی‌کند.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: سبد خرید با موفقیت دریافت شد
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CartResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /cart/items:
+    post:
+      tags: [Cart]
+      summary: افزودن تنوع کالا به سبد خرید
+      description: تعداد ارسالی به تعداد فعلی همان تنوع افزوده می‌شود. فعال‌بودن تنوع و موجودی لحظه‌ای بررسی می‌شود؛ موجودی رزرو نمی‌شود.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CartItemInput" }
+      responses:
+        "201": { description: تنوع به سبد خرید افزوده شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { description: تنوع فعال نیست یا تعداد درخواستی از موجودی بیشتر است }
+
+  /cart/items/{itemId}:
+    parameters:
+      - in: path
+        name: itemId
+        required: true
+        schema: { type: integer, minimum: 1, maximum: 2147483647 }
+    patch:
+      tags: [Cart]
+      summary: تنظیم تعداد یک قلم سبد خرید
+      description: تعداد جدید مقدار نهایی قلم است. کاهش تعداد قلمی که دیگر قابل تهیه نیست مجاز است.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        "200": { description: تعداد قلم به‌روزرسانی شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: تعداد جدید از موجودی قابل تهیه بیشتر است }
+    delete:
+      tags: [Cart]
+      summary: حذف یک قلم از سبد خرید
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: قلم از سبد خرید حذف شد }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /wishlist:
+    get:
+      tags: [Wishlist]
+      summary: دریافت فهرست علاقه‌مندی‌های کاربر جاری
+      description: محصولاتی که غیرفعال شده‌اند از فهرست حذف نمی‌شوند و با وضعیت عدم دسترسی نمایش داده می‌شوند.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: فهرست علاقه‌مندی‌ها با موفقیت دریافت شد
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WishlistResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /wishlist/items:
+    post:
+      tags: [Wishlist]
+      summary: افزودن محصول به فهرست علاقه‌مندی‌ها
+      description: فقط محصول فعال پذیرفته می‌شود. افزودن دوباره همان محصول ردیف تکراری ایجاد نمی‌کند.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WishlistItemInput" }
+      responses:
+        "201": { description: محصول به فهرست افزوده شد }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /wishlist/items/{productId}:
+    delete:
+      tags: [Wishlist]
+      summary: حذف محصول از فهرست علاقه‌مندی‌ها
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: productId
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        "200": { description: محصول از فهرست حذف شد }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -944,6 +1061,52 @@ components:
         unit:
           type: string
           maxLength: 20
+
+    CartItemInput:
+      type: object
+      additionalProperties: false
+      required: [variantId, quantity]
+      properties:
+        variantId: { type: integer, minimum: 1, maximum: 2147483647 }
+        quantity: { type: integer, minimum: 1, maximum: 2147483647 }
+
+    WishlistItemInput:
+      type: object
+      additionalProperties: false
+      required: [productId]
+      properties:
+        productId: { type: integer, minimum: 1, maximum: 2147483647 }
+
+    CartResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        status: { type: integer, example: 200 }
+        message: { type: string, example: Success }
+        data:
+          type: object
+          properties:
+            id: { type: integer, nullable: true }
+            subtotal: { type: string, description: جمع مبلغ اقلام قابل تهیه بر حسب تومان }
+            items:
+              type: array
+              description: اقلام شامل نام محصول، تنوع، تعداد، موجودی، قیمت فعلی، مبلغ ردیف و وضعیت قابل تهیه بودن هستند.
+              items: { type: object }
+
+    WishlistResponse:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        status: { type: integer, example: 200 }
+        message: { type: string, example: Success }
+        data:
+          type: object
+          properties:
+            id: { type: integer, nullable: true }
+            items:
+              type: array
+              description: هر قلم شامل اطلاعات فعلی محصول، قیمت با تخفیف، تصویر اصلی و وضعیت فعال‌بودن آن است.
+              items: { type: object }
 
     CategoryInput:
       type: object
