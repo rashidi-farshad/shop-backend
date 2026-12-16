@@ -66,6 +66,13 @@ export const createOtp = async (data, db = pool) => {
   return rows[0];
 };
 
+export const lockOtpRateLimit = async (phone, purpose, db) => {
+  await db.query(
+    "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",
+    [phone, purpose],
+  );
+};
+
 export const deleteOtp = async (otpId, db = pool) => {
   await db.query(`DELETE FROM otp_codes WHERE id = $1`, [otpId]);
 };

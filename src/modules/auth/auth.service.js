@@ -46,8 +46,9 @@ const createSession = async (user, db) => {
   };
 };
 
-const ensureOtpRateLimit = async (phone, purpose) => {
-  const info = await authRepository.getOtpRateInfo(phone, purpose);
+const ensureOtpRateLimit = async (phone, purpose, db) => {
+  await authRepository.lockOtpRateLimit(phone, purpose, db);
+  const info = await authRepository.getOtpRateInfo(phone, purpose, db);
 
   if (info.count >= OTP_MAX_SENDS) {
     throw new AppError("OTP request limit reached. Try again later.", 429);
@@ -63,34 +64,39 @@ const ensureOtpRateLimit = async (phone, purpose) => {
 };
 
 const sendOtp = async ({ phone, userId, purpose }) => {
-  await ensureOtpRateLimit(phone, purpose);
-
   const otp = generateOtp();
-
-  const otpRecord = await authRepository.createOtp({
-    userId,
-    phone,
-    codeHash: hashOtp(phone, purpose, otp),
-    purpose,
-    expiresAt: new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000),
+  const otpRecord = await transaction(async (db) => {
+    await ensureOtpRateLimit(phone, purpose, db);
+    return authRepository.createOtp({
+      userId,
+      phone,
+      codeHash: hashOtp(phone, purpose, otp),
+      purpose,
+      expiresAt: new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000),
+    }, db);
   });
 
   try {
     await sendOtpSms(phone, otp);
   } catch {
-    await authRepository.deleteOtp(otpRecord.id);
+    // Keep failed sends in the rate-limit window, but make their OTP unusable.
+    await authRepository.consumeOtp(otpRecord.id);
     throw new AppError("Could not send verification code.", 502);
   }
 };
 
-const verifyOtpInsideTransaction = async (phone, purpose, otp, db) => {
+const verifyOtpInsideTransaction = async (phone, purpose, otp, db, userId) => {
   const otpRecord = await authRepository.findValidOtpForUpdate(
     phone,
     purpose,
     db,
   );
 
-  if (!otpRecord || otpRecord.attempt_count >= OTP_MAX_ATTEMPTS) {
+  if (
+    !otpRecord ||
+    otpRecord.attempt_count >= OTP_MAX_ATTEMPTS ||
+    otpRecord.user_id !== userId
+  ) {
     return false;
   }
 
@@ -132,6 +138,7 @@ export const verifyRegisterOtp = async (data) => {
       "register",
       otp,
       client,
+      null,
     );
 
     if (!isValid) return null;
@@ -205,6 +212,7 @@ export const verifyLoginOtp = async (phone, otp) => {
       "login",
       otp,
       client,
+      user?.id ?? null,
     );
 
     if (!user || !isValid) return null;
@@ -291,6 +299,7 @@ export const resetPassword = async (phone, otp, newPassword) => {
       "password_reset",
       otp,
       client,
+      user?.id ?? null,
     );
 
     if (!user || !isValid) return false;

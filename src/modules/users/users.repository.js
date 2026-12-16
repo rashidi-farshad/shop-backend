@@ -15,12 +15,23 @@ export const findById = async (userId, db = pool) => {
 };
 
 export const updateProfile = async (userId, data, db = pool) => {
+  const fields = {
+    firstName: "first_name",
+    lastName: "last_name",
+  };
+  const entries = Object.entries(data).filter(([key]) => fields[key]);
+  if (entries.length === 0) return findById(userId, db);
+
+  const assignments = entries.map(
+    ([key], index) => `${fields[key]} = $${index + 2}`,
+  );
+  const values = entries.map(([, value]) => value);
   const { rows } = await db.query(
     `UPDATE users
-     SET first_name = $2, last_name = $3, updated_at = NOW()
+     SET ${assignments.join(", ")}, updated_at = NOW()
      WHERE id = $1 AND deleted_at IS NULL
      RETURNING ${publicColumns}`,
-    [userId, data.firstName, data.lastName]
+    [userId, ...values]
   );
   return rows[0] ?? null;
 };

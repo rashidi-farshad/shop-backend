@@ -12,19 +12,20 @@ export const getMyAddress = async (userId, addressId) => {
 };
 
 export const createAddress = async (userId, data) => {
-  if (data.isDefault) {
-    return transaction(async (db) => {
-      await addressesRepository.clearDefault(userId, db);
-      return addressesRepository.create(userId, data, db);
-    });
-  }
+  return transaction(async (db) => {
+    await addressesRepository.lockUserForAddressWrite(userId, db);
+    const existing = await addressesRepository.findAllByUserId(userId, db);
+    const shouldBeDefault = data.isDefault === true || existing.length === 0;
 
-  const existing = await addressesRepository.findAllByUserId(userId);
-  const shouldBeDefault = existing.length === 0;
-  return addressesRepository.create(
-    userId,
-    { ...data, isDefault: shouldBeDefault },
-  );
+    if (shouldBeDefault) {
+      await addressesRepository.clearDefault(userId, db);
+    }
+    return addressesRepository.create(
+      userId,
+      { ...data, isDefault: shouldBeDefault },
+      db,
+    );
+  });
 };
 
 export const updateAddress = async (userId, addressId, data) => {
@@ -33,24 +34,27 @@ export const updateAddress = async (userId, addressId, data) => {
   return address;
 };
 
-export const deleteAddress = async (userId, addressId) => {
-  const address = await addressesRepository.findById(addressId, userId);
-  if (!address) throw new AppError("Address not found.", 404);
+export const deleteAddress = async (userId, addressId) =>
+  transaction(async (db) => {
+    await addressesRepository.lockUserForAddressWrite(userId, db);
+    const address = await addressesRepository.findById(addressId, userId, db);
+    if (!address) throw new AppError("Address not found.", 404);
 
-  await addressesRepository.deleteById(addressId, userId);
+    await addressesRepository.deleteById(addressId, userId, db);
 
-  if (address.is_default) {
-    const remaining = await addressesRepository.findAllByUserId(userId);
-    if (remaining.length > 0) {
-      await addressesRepository.setDefault(remaining[0].id, userId);
+    if (address.is_default) {
+      const remaining = await addressesRepository.findAllByUserId(userId, db);
+      if (remaining.length > 0) {
+        await addressesRepository.setDefault(remaining[0].id, userId, db);
+      }
     }
-  }
 
-  return { id: Number(addressId) };
-};
+    return { id: Number(addressId) };
+  });
 
 export const makeDefaultAddress = async (userId, addressId) =>
   transaction(async (db) => {
+    await addressesRepository.lockUserForAddressWrite(userId, db);
     const exists = await addressesRepository.exists(addressId, userId, db);
     if (!exists) throw new AppError("Address not found.", 404);
 

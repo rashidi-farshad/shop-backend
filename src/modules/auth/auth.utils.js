@@ -66,3 +66,8 @@ export const verifyAccessToken = (token) => {
 export const verifyRefreshToken = (token) => {
   return jwt.verify(token, appConfig.jwt.refreshKey);
 };
+
+export const getRefreshTokenMaxAge = (token) => {
+  const payload = verifyRefreshToken(token);
+  return Math.max(0, payload.exp * 1000 - Date.now());
+};

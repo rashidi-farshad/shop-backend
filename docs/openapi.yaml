@@ -28,6 +28,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
 
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Check API and database readiness
+      responses:
+        "200":
+          description: API and database are ready
+        "503":
+          description: Database is unavailable
+
   /auth/register/request-otp:
     post:
       tags: [Auth]

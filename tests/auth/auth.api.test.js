@@ -23,6 +23,7 @@ vi.mock("../../src/modules/auth/auth.utils.js", async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
+    getRefreshTokenMaxAge: vi.fn(() => 7 * 24 * 60 * 60 * 1000),
     verifyAccessToken: vi.fn(() => ({
       sub: "1",
       role: "customer",
@@ -82,6 +83,15 @@ describe("Auth API routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.success).toBe(true);
+    expect(mocks.requestRegisterOtp).toHaveBeenCalledWith("09123456789");
+  });
+
+  it("passes normalized auth values to the service", async () => {
+    const response = await request(app)
+      .post("/api/v1/auth/register/request-otp")
+      .send({ phone: " 09123456789 " });
+
+    expect(response.status).toBe(200);
     expect(mocks.requestRegisterOtp).toHaveBeenCalledWith("09123456789");
   });
 

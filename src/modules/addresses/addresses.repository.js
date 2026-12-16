@@ -15,6 +15,10 @@ export const findAllByUserId = async (userId, db = pool) => {
   return rows;
 };
 
+export const lockUserForAddressWrite = async (userId, db) => {
+  await db.query("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
+};
+
 export const findById = async (addressId, userId, db = pool) => {
   const { rows } = await db.query(
     `SELECT ${columns} FROM addresses
@@ -42,18 +46,29 @@ export const create = async (userId, data, db = pool) => {
 };
 
 export const update = async (addressId, userId, data, db = pool) => {
+  const fields = {
+    recipientName: "recipient_name",
+    recipientPhone: "recipient_phone",
+    province: "province",
+    city: "city",
+    postalCode: "postal_code",
+    fullAddress: "full_address",
+    plaque: "plaque",
+    unit: "unit",
+  };
+  const entries = Object.entries(data).filter(([key]) => fields[key]);
+  if (entries.length === 0) return findById(addressId, userId, db);
+
+  const assignments = entries.map(
+    ([key], index) => `${fields[key]} = $${index + 3}`,
+  );
+  const values = entries.map(([, value]) => value);
   const { rows } = await db.query(
     `UPDATE addresses
-     SET recipient_name = $3, recipient_phone = $4, province = $5,
-         city = $6, postal_code = $7, full_address = $8,
-         plaque = $9, unit = $10, updated_at = NOW()
+     SET ${assignments.join(", ")}, updated_at = NOW()
      WHERE id = $1 AND user_id = $2
      RETURNING ${columns}`,
-    [
-      addressId, userId, data.recipientName, data.recipientPhone,
-      data.province, data.city, data.postalCode, data.fullAddress,
-      data.plaque ?? null, data.unit ?? null
-    ]
+    [addressId, userId, ...values]
   );
   return rows[0] ?? null;
 };

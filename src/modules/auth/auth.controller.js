@@ -1,6 +1,7 @@
 import * as authService from "./auth.service.js";
 import { successResponse } from "../../shared/apiResponse.js";
 import { appConfig } from "../../config/appConfig.js";
+import { getRefreshTokenMaxAge } from "./auth.utils.js";
 
 const COOKIE_NAME = "refreshToken";
 
@@ -9,12 +10,16 @@ const cookieOptions = {
   secure: appConfig.env === "production",
   sameSite: "lax",
   path: "/api/v1/auth",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
 const setRefreshCookie = (res, token) => {
-  res.cookie(COOKIE_NAME, token, cookieOptions);
+  res.cookie(COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: getRefreshTokenMaxAge(token),
+  });
 };
+
+const body = (req) => req.validated?.body ?? req.body;
 
 const clearRefreshCookie = (res) => {
   const { maxAge, ...options } = cookieOptions;
@@ -22,12 +27,12 @@ const clearRefreshCookie = (res) => {
 };
 
 export const requestRegisterOtp = async (req, res) => {
-  const result = await authService.requestRegisterOtp(req.body.phone);
+  const result = await authService.requestRegisterOtp(body(req).phone);
   return successResponse(res, result, 200);
 };
 
 export const verifyRegisterOtp = async (req, res) => {
-  const result = await authService.verifyRegisterOtp(req.body);
+  const result = await authService.verifyRegisterOtp(body(req));
 
   setRefreshCookie(res, result.refreshToken);
 
@@ -42,7 +47,7 @@ export const verifyRegisterOtp = async (req, res) => {
 };
 
 export const loginWithPassword = async (req, res) => {
-  const { phone, password } = req.body;
+  const { phone, password } = body(req);
 
   const result = await authService.loginWithPassword(phone, password);
 
@@ -55,12 +60,12 @@ export const loginWithPassword = async (req, res) => {
 };
 
 export const requestLoginOtp = async (req, res) => {
-  const result = await authService.requestLoginOtp(req.body.phone);
+  const result = await authService.requestLoginOtp(body(req).phone);
   return successResponse(res, result);
 };
 
 export const verifyLoginOtp = async (req, res) => {
-  const { phone, otp } = req.body;
+  const { phone, otp } = body(req);
 
   const result = await authService.verifyLoginOtp(phone, otp);
 
@@ -94,13 +99,13 @@ export const logout = async (req, res) => {
 };
 
 export const requestPasswordResetOtp = async (req, res) => {
-  const result = await authService.requestPasswordResetOtp(req.body.phone);
+  const result = await authService.requestPasswordResetOtp(body(req).phone);
 
   return successResponse(res, result);
 };
 
 export const resetPassword = async (req, res) => {
-  const { phone, otp, newPassword } = req.body;
+  const { phone, otp, newPassword } = body(req);
 
   const result = await authService.resetPassword(phone, otp, newPassword);
 
@@ -110,7 +115,7 @@ export const resetPassword = async (req, res) => {
 };
 
 export const changePassword = async (req, res) => {
-  const { currentPassword, newPassword } = req.body;
+  const { currentPassword, newPassword } = body(req);
 
   const result = await authService.changePassword(
     req.user.id,

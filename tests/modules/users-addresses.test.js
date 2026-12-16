@@ -32,18 +32,13 @@ vi.mock("../../src/middlewares/authenticate.js", () => ({
 }));
 
 const { default: express } = await import("express");
-const usersRoutes = (await import("../../src/modules/users/users.routes.js"))
-  .default;
-const addressesRoutes = (
-  await import("../../src/modules/addresses/addresses.routes.js")
-).default;
+const apiRoutes = (await import("../../src/routes/index.js")).default;
 const { notFoundHandler } = await import("../../src/errors/notFoundHandler.js");
 const { errorHandler } = await import("../../src/errors/errorHandler.js");
 
 const app = express();
 app.use(express.json());
-app.use("/api/v1/users", usersRoutes);
-app.use("/api/v1/addresses", addressesRoutes);
+app.use("/api/v1", apiRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -67,6 +62,23 @@ describe("Users API", () => {
       firstName: "Reza",
       lastName: "Ahmadi",
     });
+  });
+
+  it("allows a partial profile update", async () => {
+    services.updateMyProfile.mockResolvedValue({ id: 7, first_name: "Reza" });
+    const res = await request(app)
+      .patch("/api/v1/users/me")
+      .send({ firstName: " Reza " });
+    expect(res.status).toBe(200);
+    expect(services.updateMyProfile).toHaveBeenCalledWith(7, {
+      firstName: "Reza",
+    });
+  });
+
+  it("rejects an empty profile update", async () => {
+    const res = await request(app).patch("/api/v1/users/me").send({});
+    expect(res.status).toBe(400);
+    expect(services.updateMyProfile).not.toHaveBeenCalled();
   });
 
   it("rejects invalid profile data", async () => {
@@ -124,10 +136,14 @@ describe("Addresses API", () => {
     services.updateAddress.mockResolvedValue({ id: 3, ...payload });
     const res = await request(app).patch("/api/v1/addresses/3").send(payload);
 
-    console.log("UPDATE ADDRESS RESPONSE:", res.body);
-
     expect(res.status).toBe(200);
     expect(services.updateAddress).toHaveBeenCalledWith(7, 3, payload);
+  });
+
+  it("rejects an empty address update", async () => {
+    const res = await request(app).patch("/api/v1/addresses/3").send({});
+    expect(res.status).toBe(400);
+    expect(services.updateAddress).not.toHaveBeenCalled();
   });
 
   it("deletes an address", async () => {

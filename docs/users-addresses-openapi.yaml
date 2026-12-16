@@ -17,14 +17,14 @@ paths:
         '401': { description: Authentication required }
     patch:
       tags: [Users]
-      summary: Update current user's first and last name
+      summary: Partially update current user's profile
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [firstName, lastName]
+              minProperties: 1
               properties:
                 firstName: { type: string, minLength: 2, maxLength: 100 }
                 lastName: { type: string, minLength: 2, maxLength: 100 }
@@ -70,7 +70,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AddressInput'
+              $ref: '#/components/schemas/AddressPatch'
       responses:
         '200': { description: Address updated }
         '404': { description: Address not found }
@@ -112,3 +112,16 @@ components:
         plaque: { type: string, maxLength: 20 }
         unit: { type: string, maxLength: 20 }
         isDefault: { type: boolean }
+    AddressPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        recipientName: { type: string, minLength: 2, maxLength: 150 }
+        recipientPhone: { type: string, pattern: '^09[0-9]{9}$' }
+        province: { type: string, minLength: 2, maxLength: 100 }
+        city: { type: string, minLength: 2, maxLength: 100 }
+        postalCode: { type: string, pattern: '^[0-9]{10}$' }
+        fullAddress: { type: string, minLength: 10, maxLength: 2000 }
+        plaque: { type: string, maxLength: 20 }
+        unit: { type: string, maxLength: 20 }

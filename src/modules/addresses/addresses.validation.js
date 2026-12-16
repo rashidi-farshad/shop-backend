@@ -27,4 +27,7 @@ export const createAddressSchema = z
 
 export const updateAddressSchema = createAddressSchema
   .omit({ isDefault: true })
-  .partial();
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one address field must be provided.",
+  });
