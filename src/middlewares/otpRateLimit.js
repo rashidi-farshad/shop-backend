@@ -7,7 +7,9 @@ const REQUEST_LIMIT = 10;
 const otpRateLimit = async (req, res, next) => {
   try {
     const ipKey = createHash("sha256")
-      .update(req.ip || req.socket.remoteAddress || "unknown")
+      .update(
+        `${req.ip || req.socket.remoteAddress || "unknown"}:${req.baseUrl}${req.path}`,
+      )
       .digest("hex");
     const { rows } = await pool.query(
       `INSERT INTO api_rate_limits (key, window_started_at, hit_count)
@@ -46,7 +48,7 @@ const otpRateLimit = async (req, res, next) => {
       );
       return res.status(429).json({
         success: false,
-        message: "Too many OTP requests. Try again later.",
+        message: "Too many requests. Try again later.",
       });
     }
 

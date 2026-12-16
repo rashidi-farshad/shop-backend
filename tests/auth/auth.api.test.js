@@ -186,6 +186,16 @@ describe("Auth API routes", () => {
     );
   });
 
+  it("rejects cross-origin refresh requests before reading the cookie", async () => {
+    const response = await request(app)
+      .post("/api/v1/auth/refresh")
+      .set("Origin", "https://attacker.example")
+      .set("Cookie", "refreshToken=old-refresh-token");
+
+    expect(response.status).toBe(403);
+    expect(mocks.refreshSession).not.toHaveBeenCalled();
+  });
+
   it("logs out and clears the refresh cookie", async () => {
     const response = await request(app)
       .post("/api/v1/auth/logout")

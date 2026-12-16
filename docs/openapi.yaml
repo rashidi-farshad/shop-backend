@@ -221,6 +221,8 @@ paths:
                 $ref: "#/components/schemas/AuthSessionResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Cross-origin request rejected
 
   /auth/logout:
     post:
@@ -242,6 +244,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Cross-origin request rejected
 
   /auth/password/request-reset-otp:
     post:

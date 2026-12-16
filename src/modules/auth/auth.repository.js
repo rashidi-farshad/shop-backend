@@ -26,6 +26,20 @@ export const findUserById = async (userId, db = pool) => {
   return rows[0] ?? null;
 };
 
+export const findUserByIdForUpdate = async (userId, db) => {
+  const { rows } = await db.query(
+    `SELECT id, phone, password_hash, first_name, last_name,
+            role, phone_verified_at
+     FROM users
+     WHERE id = $1 AND deleted_at IS NULL
+     LIMIT 1
+     FOR UPDATE`,
+    [userId],
+  );
+
+  return rows[0] ?? null;
+};
+
 export const createUser = async (data, db) => {
   const { phone, passwordHash, firstName, lastName } = data;
 

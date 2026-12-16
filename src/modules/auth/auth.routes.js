@@ -7,6 +7,7 @@ import { validate } from "../../middlewares/validate.js";
 import authenticate from "../../middlewares/authenticate.js";
 
 import otpRateLimit from "../../middlewares/otpRateLimit.js";
+import requireSameOrigin from "../../middlewares/requireSameOrigin.js";
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.post(
 
 router.post(
   "/register/verify-otp",
+  otpRateLimit,
   validate(validation.registerVerifySchema),
   authController.verifyRegisterOtp,
 );
@@ -27,6 +29,7 @@ router.post(
 // Password login
 router.post(
   "/login/password",
+  otpRateLimit,
   validate(validation.passwordLoginSchema),
   authController.loginWithPassword,
 );
@@ -41,13 +44,14 @@ router.post(
 
 router.post(
   "/login/verify-otp",
+  otpRateLimit,
   validate(validation.otpLoginSchema),
   authController.verifyLoginOtp,
 );
 
 // Refresh and logout
-router.post("/refresh", authController.refreshSession);
-router.post("/logout", authController.logout);
+router.post("/refresh", requireSameOrigin, authController.refreshSession);
+router.post("/logout", requireSameOrigin, authController.logout);
 
 // Password reset
 router.post(
@@ -59,6 +63,7 @@ router.post(
 
 router.post(
   "/password/reset",
+  otpRateLimit,
   validate(validation.passwordResetSchema),
   authController.resetPassword,
 );

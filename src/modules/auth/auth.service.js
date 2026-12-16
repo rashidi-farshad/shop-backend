@@ -245,6 +245,14 @@ export const refreshSession = async (rawRefreshToken) => {
   }
 
   return transaction(async (client) => {
+    // Lock the user first to serialize refresh against password changes. Keep
+    // this lock order consistent with changePassword to avoid session races.
+    const user = await authRepository.findUserByIdForUpdate(payload.sub, client);
+
+    if (!user) {
+      throw new AppError("User account not found.", 401);
+    }
+
     const tokenHash = hashRefreshToken(rawRefreshToken);
 
     const storedToken = await authRepository.findRefreshToken(
@@ -254,12 +262,6 @@ export const refreshSession = async (rawRefreshToken) => {
 
     if (!storedToken || String(storedToken.user_id) !== String(payload.sub)) {
       throw new AppError("Invalid or expired refresh token.", 401);
-    }
-
-    const user = await authRepository.findUserById(storedToken.user_id, client);
-
-    if (!user) {
-      throw new AppError("User account not found.", 401);
     }
 
     await authRepository.revokeRefreshToken(tokenHash, client);
@@ -319,21 +321,20 @@ export const resetPassword = async (phone, otp, newPassword) => {
 };
 
 export const changePassword = async (userId, currentPassword, newPassword) => {
-  const user = await authRepository.findUserById(userId);
-
-  if (!user) {
-    throw new AppError("User account not found.", 404);
-  }
-
-  const isValid = await argon2.verify(user.password_hash, currentPassword);
-
-  if (!isValid) {
-    throw new AppError("Current password is incorrect.", 400);
-  }
-
-  const passwordHash = await argon2.hash(newPassword);
-
   await transaction(async (client) => {
+    const user = await authRepository.findUserByIdForUpdate(userId, client);
+
+    if (!user) {
+      throw new AppError("User account not found.", 404);
+    }
+
+    const isValid = await argon2.verify(user.password_hash, currentPassword);
+
+    if (!isValid) {
+      throw new AppError("Current password is incorrect.", 400);
+    }
+
+    const passwordHash = await argon2.hash(newPassword);
     await authRepository.updatePassword(userId, passwordHash, client);
 
     await authRepository.revokeAllRefreshTokens(userId, client);
